@@ -1,0 +1,13 @@
+# Offline profile: a rule-based stand-in model. No API key, no cost.
+profile_id: extract_loan_terms@fake-regex@v1
+task: extract_loan_terms
+model:
+  provider: fake
+  id: regex-extractor
+  params:
+    responder: ../fake_models.py:regex_extractor
+prompt:
+  system: ../prompts/system.md.j2
+  user_template: ../prompts/user.md.j2
+output_strategy: prompted_json
+status: draft

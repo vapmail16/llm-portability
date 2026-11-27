@@ -1,0 +1,14 @@
+# Offline stand-in for a new model to migrate to: weak on offer letters until its prompt
+# includes a worked example of one (see fake_models.fewshot_learner).
+profile_id: extract_loan_terms@fake-fewshot@v1
+task: extract_loan_terms
+model:
+  provider: fake
+  id: fewshot-learner
+  params:
+    responder: ../fake_models.py:fewshot_learner
+prompt:
+  system: ../prompts/system.md.j2
+  user_template: ../prompts/user.md.j2
+output_strategy: prompted_json
+status: draft

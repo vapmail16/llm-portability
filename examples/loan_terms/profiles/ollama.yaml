@@ -1,0 +1,15 @@
+# Local small model through Ollama (https://ollama.com): `ollama pull llama3.2` first.
+# Uses prompted JSON (schema in the prompt only) to show the fallback strategy.
+profile_id: extract_loan_terms@ollama-llama3.2@v1
+task: extract_loan_terms
+model:
+  provider: ollama_chat
+  id: llama3.2
+  params:
+    temperature: 0
+    api_base: http://localhost:11434
+prompt:
+  system: ../prompts/system.md.j2
+  user_template: ../prompts/user.md.j2
+output_strategy: prompted_json
+status: draft

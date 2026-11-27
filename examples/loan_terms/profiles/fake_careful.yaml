@@ -1,0 +1,13 @@
+# Offline stand-in for the current, approved model (the migration baseline).
+profile_id: extract_loan_terms@fake-careful@v1
+task: extract_loan_terms
+model:
+  provider: fake
+  id: careful-extractor
+  params:
+    responder: ../fake_models.py:careful_extractor
+prompt:
+  system: ../prompts/system.md.j2
+  user_template: ../prompts/user.md.j2
+output_strategy: prompted_json
+status: draft

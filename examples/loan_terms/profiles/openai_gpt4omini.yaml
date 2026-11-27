@@ -1,0 +1,14 @@
+# Needs OPENAI_API_KEY.
+profile_id: extract_loan_terms@openai-gpt-4o-mini@v1
+task: extract_loan_terms
+model:
+  provider: openai
+  id: gpt-4o-mini
+  params:
+    temperature: 0
+    max_tokens: 800
+prompt:
+  system: ../prompts/system.md.j2
+  user_template: ../prompts/user.md.j2
+output_strategy: json_schema
+status: draft

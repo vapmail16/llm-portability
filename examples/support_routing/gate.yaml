@@ -1,0 +1,9 @@
+task: route_support_message
+must_not_regress:
+  field_accuracy: 0.0
+  exact_match_rate: 0.0
+  schema_validity: 0.0
+absolute:
+  exact_match_rate: { min: 0.8 }
+per_slice: true
+min_slice_attempts: 3

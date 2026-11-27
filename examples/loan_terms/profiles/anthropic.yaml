@@ -1,0 +1,14 @@
+# Needs ANTHROPIC_API_KEY. Replace the model id with one your account can use.
+# No temperature: claude-haiku-5-5 only accepts the default (1) and rejects temperature=0.
+profile_id: extract_loan_terms@anthropic-claude-haiku-5-5@v1
+task: extract_loan_terms
+model:
+  provider: anthropic
+  id: claude-haiku-5-5
+  params:
+    max_tokens: 800
+prompt:
+  system: ../prompts/system.md.j2
+  user_template: ../prompts/user.md.j2
+output_strategy: json_schema
+status: draft

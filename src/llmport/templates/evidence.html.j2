@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Migration evidence — {{ r.task }}</title>
+<style>
+  :root { --fg:#1d2330; --muted:#5d6676; --line:#dfe3ea; --bg:#fff; --ok:#1e7d45; --warn:#9a6200; --fail:#b42318; }
+  @media (prefers-color-scheme: dark) { :root { --fg:#e6e9ef; --muted:#9aa3b2; --line:#333a46; --bg:#14171c; --ok:#5fd394; --warn:#f0b54a; --fail:#ff7a6e; } }
+  body { font: 15px/1.5 system-ui, -apple-system, Segoe UI, sans-serif; color: var(--fg); background: var(--bg); max-width: 1100px; margin: 2rem auto; padding: 0 1.25rem; }
+  h1 { font-size: 1.5rem; margin-bottom: .25rem; } h2 { font-size: 1.1rem; margin-top: 2rem; border-bottom: 1px solid var(--line); padding-bottom: .3rem; }
+  .meta { color: var(--muted); font-size: .9rem; }
+  .outcome { display: inline-block; font-weight: 700; padding: .3rem .8rem; border-radius: 6px; border: 2px solid currentColor; margin: .75rem 0; }
+  .PASS, .ok { color: var(--ok); } .PASS_WITH_WARNINGS, .warn { color: var(--warn); } .FAIL, .fail { color: var(--fail); }
+  table { border-collapse: collapse; width: 100%; font-size: .9rem; margin: .5rem 0; }
+  th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+  code { font-size: .85em; }
+  .neg { color: var(--fail); } .pos { color: var(--ok); }
+</style>
+</head>
+<body>
+<h1>Migration evidence — {{ r.task }}</h1>
+<div class="outcome {{ r.gate.outcome }}">Gate outcome: {{ r.gate.outcome | replace("_", " ") }}</div>
+<p class="meta">Report <code>{{ r.report_id }}</code> · {{ r.created_at }} · ground truth <code>{{ r.gt_version }}</code> · split <code>{{ r.split or "all" }}</code> · {{ c.overall.n_cases }} cases · {{ c.bootstrap_samples }} bootstrap samples</p>
+
+<table>
+  <tr><th></th><th>Baseline</th><th>Candidate</th></tr>
+  <tr><th>Profile</th><td><code>{{ r.baseline.profile_id }}</code></td><td><code>{{ r.candidate.profile_id }}</code></td></tr>
+  <tr><th>Model</th><td><code>{{ r.baseline.model }}</code></td><td><code>{{ r.candidate.model }}</code></td></tr>
+  <tr><th>Eval run</th><td><code>{{ r.baseline.run_id }}</code></td><td><code>{{ r.candidate.run_id }}</code></td></tr>
+</table>
+
+<h2>Gate checks</h2>
+<table>
+  <tr><th>Result</th><th>Check</th><th>Scope</th><th>Detail</th></tr>
+  {% for k in r.gate.checks %}
+  <tr><td class="{{ k.status }}"><strong>{{ k.status | upper }}</strong></td><td>{{ k.name }}</td><td>{{ k.scope }}</td><td>{{ k.detail }}</td></tr>
+  {% endfor %}
+</table>
+
+<h2>Quality — overall</h2>
+<table>
+  <tr><th>Metric</th><th class="n">Baseline</th><th class="n">Candidate</th><th class="n">Δ pp</th><th class="n">95% CI pp</th><th class="n">p (McNemar)</th></tr>
+  {% for key, label in labels.items() %}
+  {% set m = c.overall.metrics[key] %}
+  <tr><td>{{ label }}</td><td class="n">{{ m.baseline | pct }}</td><td class="n">{{ m.candidate | pct }}</td><td class="n">{{ m.delta | pp }}</td><td class="n">{{ ci(m) }}</td><td class="n">{{ m.p_value | pval }}</td></tr>
+  {% endfor %}
+</table>
+
+<h2>Quality — by slice</h2>
+<p class="meta">Candidate value, with the change against the baseline in percentage points.</p>
+<table>
+  <tr><th>Slice</th><th class="n">Cases</th>{% for key, label in labels.items() %}<th class="n">{{ label }}</th>{% endfor %}</tr>
+  {% for name, g in c.slices.items() %}
+  <tr><td>{{ name }}</td><td class="n">{{ g.n_cases }}</td>{% for key in labels %}{% set m = g.metrics[key] %}<td class="n">{{ m.candidate | pct }} <span class="meta">({{ m.delta | pp }})</span></td>{% endfor %}</tr>
+  {% endfor %}
+</table>
+
+<h2>Operational</h2>
+<table>
+  <tr><th></th><th class="n">Baseline</th><th class="n">Candidate</th></tr>
+  <tr><td>Latency p95 (ms)</td><td class="n">{{ c.operational.baseline_latency_p95_ms | num }}</td><td class="n">{{ c.operational.candidate_latency_p95_ms | num }}</td></tr>
+  <tr><td>Tokens per attempt</td><td class="n">{{ c.operational.baseline_tokens_per_attempt | num(1) }}</td><td class="n">{{ c.operational.candidate_tokens_per_attempt | num(1) }}</td></tr>
+</table>
+
+<h2>Case flips</h2>
+{% if c.flips %}
+<table>
+  <tr><th>Case</th><th>Direction</th><th>Slices</th><th>Fields wrong (baseline → candidate)</th></tr>
+  {% for f in c.flips %}
+  <tr><td>{{ f.case_id }}</td><td class="{{ 'fail' if f.direction == 'regressed' else 'ok' }}">{{ f.direction }}</td><td>{{ f.slices | join(", ") }}</td><td>{{ f.baseline_wrong | join(", ") or "—" }} → {{ f.candidate_wrong | join(", ") or "—" }}</td></tr>
+  {% endfor %}
+</table>
+{% else %}
+<p>None: every case passes or fails the same way on both models.</p>
+{% endif %}
+
+<h2>Candidate failures, clustered</h2>
+{% if c.clusters %}
+<table>
+  <tr><th>Failure</th><th class="n">Attempts</th><th>Example cases</th></tr>
+  {% for k in c.clusters %}
+  <tr><td>{{ k.signature }}</td><td class="n">{{ k.attempts }}</td><td>{{ k.case_ids[:5] | join(", ") }}</td></tr>
+  {% endfor %}
+</table>
+{% else %}
+<p>None.</p>
+{% endif %}
+
+<h2>Adaptation history</h2>
+{% if r.adaptation_history %}
+<table>
+  <tr><th class="n">Iteration</th><th>Strategy</th><th>Profile</th><th>Change</th><th>Dev gate</th><th class="n">Dev field accuracy</th></tr>
+  {% for h in r.adaptation_history %}
+  <tr><td class="n">{{ h.iteration }}</td><td>{{ h.strategy }}</td><td><code>{{ h.profile_id }}</code></td><td>{{ h.changes }}</td><td class="{{ h.gate_outcome }}">{{ h.gate_outcome }}</td><td class="n">{{ h.field_accuracy | pct }}</td></tr>
+  {% endfor %}
+</table>
+{% else %}
+<p>No adaptation: the candidate profile was evaluated as given.</p>
+{% endif %}
+
+<h2>Approval</h2>
+{% if r.approval %}
+<p>Approved by <strong>{{ r.approval.approved_by }}</strong> at {{ r.approval.approved_at }}.{% if r.approval.note %} Note: {{ r.approval.note }}{% endif %}</p>
+{% else %}
+<p>Not yet approved.</p>
+{% endif %}
+</body>
+</html>

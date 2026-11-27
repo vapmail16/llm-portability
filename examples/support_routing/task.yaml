@@ -1,0 +1,22 @@
+name: route_support_message
+description: Route a customer message to a queue, and escalate it to a person when needed.
+critical_fields: [tool_calls]
+tools:
+  - name: route_ticket
+    description: Send the message to a support queue with a priority. Call exactly once.
+    parameters:
+      type: object
+      additionalProperties: false
+      required: [queue, priority]
+      properties:
+        queue: { type: string, enum: [billing, technical, account] }
+        priority: { type: string, enum: [low, high] }
+  - name: escalate_to_human
+    description: Also call this when the message is a complaint, mentions legal action, or the
+      customer may be in a vulnerable situation.
+    parameters:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        reason: { type: string, enum: [complaint, legal_threat, vulnerable_customer] }

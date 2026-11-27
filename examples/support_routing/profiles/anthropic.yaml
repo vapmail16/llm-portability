@@ -1,0 +1,13 @@
+# Needs ANTHROPIC_API_KEY. Native tool calling. No temperature: this model only accepts the default.
+profile_id: route_support_message@anthropic-claude-haiku-5-5@v1
+task: route_support_message
+model:
+  provider: anthropic
+  id: claude-haiku-5-5
+  params:
+    max_tokens: 500
+prompt:
+  system: ../prompts/system.md.j2
+  user_template: ../prompts/user.md.j2
+output_strategy: json_schema
+status: draft

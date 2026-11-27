@@ -1,0 +1,16 @@
+# Deliberately thin prompt on Claude Haiku: used to exercise the adaptation loop on a real model.
+profile_id: extract_loan_terms@anthropic-claude-haiku-5-5@minimal-v1
+task: extract_loan_terms
+model:
+  provider: anthropic
+  id: claude-haiku-5-5
+  params:
+    max_tokens: 800
+prompt:
+  system: |
+    Pull the loan details out of the document and reply with JSON using these keys:
+    borrower_name, lender_name, loan_amount, currency, interest_rate_pct, maturity_date,
+    governing_law, guarantor_name.
+  user_template: ../prompts/user.md.j2
+output_strategy: prompted_json
+status: draft

@@ -1,0 +1,13 @@
+# Offline keyword router that returns native tool calls. No API key, no cost.
+profile_id: route_support_message@fake-keywords@v1
+task: route_support_message
+model:
+  provider: fake
+  id: keyword-router
+  params:
+    responder: ../fake_models.py:keyword_router
+prompt:
+  system: ../prompts/system.md.j2
+  user_template: ../prompts/user.md.j2
+output_strategy: json_schema
+status: draft

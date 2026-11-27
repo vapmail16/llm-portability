@@ -1,0 +1,94 @@
+# Migration evidence — {{ r.task }}
+
+**Gate outcome: {{ r.gate.outcome }}**
+
+| | Baseline | Candidate |
+|---|---|---|
+| Profile | `{{ r.baseline.profile_id }}` | `{{ r.candidate.profile_id }}` |
+| Model | `{{ r.baseline.model }}` | `{{ r.candidate.model }}` |
+| Eval run | `{{ r.baseline.run_id }}` | `{{ r.candidate.run_id }}` |
+
+Report `{{ r.report_id }}` · created {{ r.created_at }} · ground truth `{{ r.gt_version }}` ·
+split `{{ r.split or "all" }}` · {{ c.overall.n_cases }} cases · {{ c.bootstrap_samples }} bootstrap samples.
+
+## Gate checks
+
+| Result | Check | Scope | Detail |
+|---|---|---|---|
+{% for k in r.gate.checks %}
+| {{ k.status | upper }} | {{ k.name }} | {{ k.scope }} | {{ k.detail }} |
+{% endfor %}
+
+## Quality — overall
+
+| Metric | Baseline | Candidate | Δ pp | 95% CI pp | p (McNemar) |
+|---|---:|---:|---:|---:|---:|
+{% for key, label in labels.items() %}
+{% set m = c.overall.metrics[key] %}
+| {{ label }} | {{ m.baseline | pct }} | {{ m.candidate | pct }} | {{ m.delta | pp }} | {{ ci(m) }} | {{ m.p_value | pval }} |
+{% endfor %}
+
+## Quality — by slice
+
+Candidate value, with the change against the baseline in percentage points.
+
+| Slice | Cases |{% for key, label in labels.items() %} {{ label }} |{% endfor %}
+
+|---|---:|{% for key in labels %}---:|{% endfor %}
+
+{% for name, g in c.slices.items() %}
+| {{ name }} | {{ g.n_cases }} |{% for key in labels %}{% set m = g.metrics[key] %} {{ m.candidate | pct }} ({{ m.delta | pp }}) |{% endfor %}
+
+{% endfor %}
+
+## Operational
+
+| | Baseline | Candidate |
+|---|---:|---:|
+| Latency p95 (ms) | {{ c.operational.baseline_latency_p95_ms | num }} | {{ c.operational.candidate_latency_p95_ms | num }} |
+| Tokens per attempt | {{ c.operational.baseline_tokens_per_attempt | num(1) }} | {{ c.operational.candidate_tokens_per_attempt | num(1) }} |
+
+## Case flips
+
+{% if c.flips %}
+| Case | Direction | Slices | Fields wrong (baseline → candidate) |
+|---|---|---|---|
+{% for f in c.flips %}
+| {{ f.case_id }} | {{ f.direction }} | {{ f.slices | join(", ") }} | {{ f.baseline_wrong | join(", ") or "—" }} → {{ f.candidate_wrong | join(", ") or "—" }} |
+{% endfor %}
+{% else %}
+None: every case passes or fails the same way on both models.
+{% endif %}
+
+## Candidate failures, clustered
+
+{% if c.clusters %}
+| Failure | Attempts | Example cases |
+|---|---:|---|
+{% for k in c.clusters %}
+| {{ k.signature }} | {{ k.attempts }} | {{ k.case_ids[:5] | join(", ") }} |
+{% endfor %}
+{% else %}
+None.
+{% endif %}
+
+## Adaptation history
+
+{% if r.adaptation_history %}
+| Iteration | Strategy | Profile | Change | Dev gate | Dev field accuracy |
+|---:|---|---|---|---|---:|
+{% for h in r.adaptation_history %}
+| {{ h.iteration }} | {{ h.strategy }} | `{{ h.profile_id }}` | {{ h.changes }} | {{ h.gate_outcome }} | {{ h.field_accuracy | pct }} |
+{% endfor %}
+{% else %}
+No adaptation: the candidate profile was evaluated as given.
+{% endif %}
+
+## Approval
+
+{% if r.approval %}
+Approved by **{{ r.approval.approved_by }}** at {{ r.approval.approved_at }}.{% if r.approval.note %} Note: {{ r.approval.note }}{% endif %}
+
+{% else %}
+Not yet approved.
+{% endif %}

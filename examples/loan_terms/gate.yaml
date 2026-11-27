@@ -1,0 +1,23 @@
+# Acceptance criteria for moving extract_loan_terms to another model.
+# Owned by the task's business owner; changing it changes what "no material loss" means.
+task: extract_loan_terms
+
+# Tolerated worsening against the current model, in percentage points.
+must_not_regress:
+  field_accuracy: 0.5
+  critical_field_recall: 0.0
+  schema_validity: 0.0
+  exact_match_rate: 1.0
+  hallucination_rate: 0.0
+
+# Hard bounds on the candidate, as fractions.
+absolute:
+  critical_field_recall: { min: 0.95 }
+  hallucination_rate: { max: 0.02 }
+  error_rate: { max: 0.01 }
+
+per_slice: true          # regression checks apply to every slice as well as overall
+min_slice_attempts: 3    # slices smaller than this are too noisy to gate on
+
+max_latency_p95_ms: 10000
+max_tokens_ratio: 1.5    # candidate may use at most 1.5x the baseline's tokens per call

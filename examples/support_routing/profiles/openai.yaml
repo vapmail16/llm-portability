@@ -1,0 +1,13 @@
+# Needs OPENAI_API_KEY. Native tool calling. Replace the model id with one your account can use.
+profile_id: route_support_message@openai-gpt-4.1-mini@v1
+task: route_support_message
+model:
+  provider: openai
+  id: gpt-4.1-mini
+  params:
+    temperature: 0
+prompt:
+  system: ../prompts/system.md.j2
+  user_template: ../prompts/user.md.j2
+output_strategy: json_schema
+status: draft
